@@ -1,9 +1,9 @@
 import { Timer } from './timer.js';
-import { cleanCode } from './cleanCode.js';
+import { cleanCode, simplifyPunctuation } from './cleanCode.js';
 
 const game = document.getElementById('game');
 const codebox = document.getElementById('code');
-const info = document.getElementById('info');
+const elapsed = document.getElementById('elapsed');
 const editor = document.getElementById('editor');
 const loadStatus = document.getElementById('load-status');
 const retrySnippet = document.getElementById('retrySnippet');
@@ -11,7 +11,7 @@ const retrySnippet = document.getElementById('retrySnippet');
 const LINE_HEIGHT = 35;
 const CURSOR_LINE = 2;
 
-let text = '';      // the code the user has to type
+let text = [];      // one entry per Unicode code point in the practice text
 let letters = [];   // one <span> for every character in text
 let position = 0;   // index of the next character the user should type
 
@@ -21,20 +21,21 @@ let previousId = null;
 let pendingRequest = null;
 
 const timer = new Timer((seconds) => {
-    info.textContent = `${Math.floor(seconds)}s`;
+    elapsed.textContent = `${Math.floor(seconds)}s`;
 });
 
 
 // ---------- Drawing the code ----------
 
 function startPractice(code) {
-    text = code;
+    text = Array.from(code);
     letters = [];
     position = 0;
     codebox.replaceChildren();
     codebox.style.transform = '';
     resetStats();
     document.body.dataset.mode = 'playing';
+    game.tabIndex = 0;
 
     for (let i = 0; i < text.length; i++) {
         const char = text[i];
@@ -147,7 +148,7 @@ function resetStats() {
     timer.reset();
     typedCount = 0;
     mistakeCount = 0;
-    info.textContent = '0s';
+    elapsed.textContent = '0s';
 }
 
 function endGame() {
@@ -165,7 +166,8 @@ function endGame() {
 // ---------- Keyboard ----------
 
 game.addEventListener('keydown', (event) => {
-    if (document.body.dataset.mode !== 'playing' || event.ctrlKey || event.metaKey) {
+    if (document.body.dataset.mode !== 'playing' || event.isComposing ||
+        event.metaKey || (event.ctrlKey && !event.getModifierState('AltGraph'))) {
         return;
     }
 
@@ -175,7 +177,7 @@ game.addEventListener('keydown', (event) => {
         goBack();
     } else if (key === 'Enter') {
         typeChar('\n');
-    } else if (key.length === 1) {
+    } else if (Array.from(key).length === 1) {
         typeChar(key);
     } else {
         return; // Leave Tab and other navigation keys to the browser.
@@ -237,18 +239,21 @@ async function newGame() {
     }
 }
 
-// allowing user to paste own code
+// ---------- Custom code ----------
+
 function startEditing() {
     cancelLoad();
     resetStats();
     loadStatus.textContent = '';
-    text = '';
+    text = [];
     letters = [];
     codebox.replaceChildren();
     editor.value = '';
     document.body.dataset.mode = 'editing';
+    game.tabIndex = -1;
     editor.focus();
 }
+
 function confirmCustomCode() {
     const code = cleanCode(editor.value);
     if (code === '') {
@@ -257,16 +262,27 @@ function confirmCustomCode() {
     }
     startPractice(code);
 }
+
 function clearCustomCode() {
     editor.value = '';
     editor.focus();
 }
+
+document.getElementById('simplifyCode').addEventListener('click', () => {
+    editor.value = simplifyPunctuation(editor.value);
+    editor.focus();
+});
+
 editor.addEventListener('keydown', (event) => {
-    if (event.key === 'Tab') {
-        // Insert 4 spaces instead of jumping to the next button
+    if (!event.ctrlKey && !event.metaKey) return;
+    if (event.key === ']') {
+        // Tab stays available for reaching the editor buttons.
         event.preventDefault();
-        editor.setRangeText('    ', editor.selectionStart, editor.selectionEnd, 'end');
-    } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+        const { selectionStart, selectionEnd } = editor;
+        if (editor.value.length - (selectionEnd - selectionStart) + 4 <= editor.maxLength) {
+            editor.setRangeText('    ', selectionStart, selectionEnd, 'end');
+        }
+    } else if (event.key === 'Enter') {
         event.preventDefault();
         confirmCustomCode();
     }
@@ -277,7 +293,7 @@ function retryCurrentCode() {
 }
 
 function handleRetryShortcut(event) {
-    if (event.key === 'Escape' && !event.repeat && text) {
+    if (event.key === 'Escape' && !event.repeat && text.length > 0) {
         event.preventDefault();
         retryCurrentCode();
     }

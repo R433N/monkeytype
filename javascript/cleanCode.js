@@ -1,27 +1,30 @@
-// Each pair is [what to find, what to replace it with]
-const REPLACEMENTS = [
-    [/\r\n?|[\u2028\u2029]/g, '\n'],                      // Windows / unusual line breaks
-    [/\t/g, '    '],                                      // tabs -> 4 spaces
-    [/[\u00A0\u2000-\u200A\u202F\u205F\u3000]/g, ' '],    // look-alike spaces -> normal space
-    [/[\u200B-\u200D\uFEFF]/g, ''],                       // invisible zero-width characters
+// Smart quotes may be intentional inside strings. Only change them on request,
+// while the student can still inspect the result in the editor.
+const PUNCTUATION = [
     [/[\u201C\u201D\u201E\u2033]/g, '"'],                 // “ ” „ ″ -> "
     [/[\u2018\u2019\u201A\u2032]/g, "'"],                 // ‘ ’ ‚ ′ -> '
-    [/[\u2013\u2014]/g, '-'],                             // – — -> -
+    [/[\u2013\u2014\u2212]/g, '-'],                       // – — − -> -
     [/\u2026/g, '...'],                                   // … -> ...
-    [/ +$/gm, ''],                                        // spaces at the end of each line
-    [/\n{3,}/g, '\n\n'],                                  // at most one blank line in a row
 ];
 
-// Turns any pasted or seeded code into text that can be typed on a normal keyboard
-export function cleanCode(code) {
+export function simplifyPunctuation(code) {
     let cleaned = code;
-    for (const [pattern, replacement] of REPLACEMENTS) {
+    for (const [pattern, replacement] of PUNCTUATION) {
         cleaned = cleaned.replace(pattern, replacement);
     }
+    return cleaned;
+}
 
-    // Remove blank lines at the very start and end
-    cleaned = cleaned.replace(/^\n+/, '').replace(/\n+$/, '');
+export function cleanCode(code) {
+    const cleaned = code
+        .replace(/\r\n?|[\u2028\u2029]/g, '\n')
+        .replace(/\t/g, '    ')
+        .replace(/[\u00A0\u2000-\u200A\u202F\u205F\u3000]/g, ' ')
+        .replace(/[\u200B\uFEFF]/g, '')
+        .replace(/ +$/gm, '')
+        .replace(/^\n+|\n+$/g, '');
 
+    if (!cleaned.trim()) return '';
     return removeCommonIndent(cleaned);
 }
 
