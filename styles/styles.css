@@ -37,6 +37,18 @@ h1{
     color: var(--primaryColor);
 }
 
+/* Each screen is selected by the same mode used by the keyboard handler. */
+body:not([data-mode="playing"]) #info,
+body:not([data-mode="playing"], [data-mode="editing"]) #game,
+body:not([data-mode="error"]) #retryLoad,
+body:not([data-mode="results"]) #results {
+    display: none;
+}
+
+#load-status:not(:empty) {
+    margin-bottom: 1rem;
+}
+
 button{
     background: rgba(255, 255, 255, 0.2);
     border: 0;
@@ -86,27 +98,20 @@ div#game{
 #game:focus .letter.current {
     box-shadow: -2px 0 0 var(--primaryColor);
 }
-div.code{
-    display: inline-block;
-    font-family: 'Roboto Mono', monospace;
-    margin: 0px 5px;
-}
-
-/* custom code editor */
 /* ---------- Custom code editor ---------- */
 
 #editor,
 #editor-actions,
-body.editing #code,
-body.editing #focus-error {
+body[data-mode="editing"] #code,
+body[data-mode="editing"] #focus-error {
     display: none;
 }
 
-body.editing #editor {
+body[data-mode="editing"] #editor {
     display: block;
 }
 
-body.editing #editor-actions {
+body[data-mode="editing"] #editor-actions {
     display: flex;
 }
 
@@ -151,19 +156,9 @@ body.editing #editor-actions {
 
 /* ---------- Results screen ---------- */
 
-#results,
-body.showing-results #game,
-body.showing-results #info {
-    display: none;
-}
-
-body.showing-results #results {
-    display: block;
-    animation: fadeIn 0.3s ease;
-}
-
 #results {
     text-align: center;
+    animation: fadeIn 0.3s ease;
 }
 
 #stat-cards {

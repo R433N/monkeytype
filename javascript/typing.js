@@ -5,6 +5,8 @@ const game = document.getElementById('game');
 const codebox = document.getElementById('code');
 const info = document.getElementById('info');
 const editor = document.getElementById('editor');
+const loadStatus = document.getElementById('load-status');
+const retrySnippet = document.getElementById('retrySnippet');
 
 const LINE_HEIGHT = 35;
 const CURSOR_LINE = 2;
@@ -15,8 +17,8 @@ let position = 0;   // index of the next character the user should type
 
 let typedCount = 0;     // every character typed, right or wrong
 let mistakeCount = 0;   // wrong characters (still counted after Backspace)
-let finished = false;
-let editing = false;
+let previousId = null;
+let pendingRequest = null;
 
 const timer = new Timer((seconds) => {
     info.textContent = `${Math.floor(seconds)}s`;
@@ -25,12 +27,14 @@ const timer = new Timer((seconds) => {
 
 // ---------- Drawing the code ----------
 
-function renderCode(code) {
-    text = cleanCode(code);
+function startPractice(code) {
+    text = code;
     letters = [];
     position = 0;
-    codebox.innerHTML = '';
+    codebox.replaceChildren();
+    codebox.style.transform = '';
     resetStats();
+    document.body.dataset.mode = 'playing';
 
     for (let i = 0; i < text.length; i++) {
         const char = text[i];
@@ -43,6 +47,7 @@ function renderCode(code) {
     }
 
     updateCursor();
+    game.focus();
 }
 
 function updateCursor() {
@@ -142,37 +147,26 @@ function resetStats() {
     timer.reset();
     typedCount = 0;
     mistakeCount = 0;
-    finished = false;
     info.textContent = '0s';
-    document.body.classList.remove('showing-results');
 }
 
 function endGame() {
-    finished = true;
     timer.stop();
 
     document.getElementById('stat-wpm').textContent = getWpm();
     document.getElementById('stat-accuracy').textContent = `${getAccuracy()}%`;
     document.getElementById('stat-time').textContent = `${timer.getSeconds().toFixed(1)}s`;
 
-    document.body.classList.add('showing-results');
+    document.body.dataset.mode = 'results';
+    retrySnippet.focus();
 }
 
 
 // ---------- Keyboard ----------
 
 game.addEventListener('keydown', (event) => {
-    // Let shortcuts like Cmd+R or Ctrl+C work normally
-    if (event.ctrlKey || event.metaKey) {
+    if (document.body.dataset.mode !== 'playing' || event.ctrlKey || event.metaKey) {
         return;
-    }
-
-    if (finished) {
-        return;
-    }
-
-    if (editing){
-        return; // Ignore key presses while editing
     }
 
     const key = event.key;
@@ -183,11 +177,10 @@ game.addEventListener('keydown', (event) => {
         typeChar('\n');
     } else if (key.length === 1) {
         typeChar(key);
-    } else if (key !== 'Tab') {
-        return; // Shift, arrows, etc. do nothing
+    } else {
+        return; // Leave Tab and other navigation keys to the browser.
     }
 
-    // Stop the browser's own behaviour (Space scrolling the page, Tab leaving the game)
     event.preventDefault();
     updateCursor();
 });
@@ -195,39 +188,66 @@ game.addEventListener('keydown', (event) => {
 
 // ---------- Loading a new game ----------
 
+function cancelLoad() {
+    pendingRequest?.abort();
+    pendingRequest = null;
+}
+
 async function newGame() {
-    stopEditing();
+    cancelLoad();
+    resetStats();
+    document.body.dataset.mode = 'loading';
+    loadStatus.textContent = 'Loading snippet…';
     const language = document.getElementById('language').value;
     const difficulty = document.getElementById('difficulty').value;
-    const response = await fetch(`/api/snippet/${language}/${difficulty}`);
-    const data = await response.json();
+    const query = previousId ? `?previousId=${encodeURIComponent(previousId)}` : '';
+    const request = new AbortController();
+    pendingRequest = request;
+    const timeout = setTimeout(() => request.abort(), 10000);
 
-    if (!response.ok) {
-        text = '';
-        letters = [];
-        resetStats();
-        codebox.textContent = data.error;
-        return;
+    try {
+        const response = await fetch(`/api/snippet/${language}/${difficulty}${query}`, {
+            signal: request.signal
+        });
+        const data = await response.json();
+        // The student may have changed categories or opened Paste while waiting.
+        if (request !== pendingRequest) return;
+
+        if (response.status === 404 && data.error) {
+            document.body.dataset.mode = 'error';
+            loadStatus.textContent = 'No snippets found. Change the selection or paste your own code.';
+            return;
+        }
+        if (!response.ok || typeof data.code !== 'string') {
+            throw new Error('Invalid snippet response');
+        }
+        const code = cleanCode(data.code);
+        if (!code) throw new Error('Empty snippet');
+
+        previousId = data.id;
+        loadStatus.textContent = '';
+        startPractice(code);
+    } catch {
+        if (request !== pendingRequest) return;
+        document.body.dataset.mode = 'error';
+        loadStatus.textContent = 'Could not load a snippet. Try again, change the selection, or paste your own code.';
+    } finally {
+        clearTimeout(timeout);
+        if (request === pendingRequest) pendingRequest = null;
     }
-
-    renderCode(data.code);
-    game.focus();
 }
 
 // allowing user to paste own code
 function startEditing() {
-    editing = true;
+    cancelLoad();
     resetStats();
+    loadStatus.textContent = '';
     text = '';
     letters = [];
-    codebox.innerHTML = '';
+    codebox.replaceChildren();
     editor.value = '';
-    document.body.classList.add('editing');
+    document.body.dataset.mode = 'editing';
     editor.focus();
-}
-function stopEditing() {
-    editing = false;
-    document.body.classList.remove('editing');
 }
 function confirmCustomCode() {
     const code = cleanCode(editor.value);
@@ -235,9 +255,7 @@ function confirmCustomCode() {
         editor.focus();
         return;
     }
-    stopEditing();
-    renderCode(code);
-    game.focus();
+    startPractice(code);
 }
 function clearCustomCode() {
     editor.value = '';
@@ -254,13 +272,21 @@ editor.addEventListener('keydown', (event) => {
     }
 });
 
-document.addEventListener('keydown', (event) => {
-    if (event.key === 'Tab' && !editing) {
-        event.preventDefault();
-        newGame();
-    }
-});
+function retryCurrentCode() {
+    startPractice(text);
+}
 
+function handleRetryShortcut(event) {
+    if (event.key === 'Escape' && !event.repeat && text) {
+        event.preventDefault();
+        retryCurrentCode();
+    }
+}
+
+game.addEventListener('keydown', handleRetryShortcut);
+document.getElementById('results').addEventListener('keydown', handleRetryShortcut);
+document.getElementById('retryLoad').addEventListener('click', newGame);
+retrySnippet.addEventListener('click', retryCurrentCode);
 document.getElementById('language').addEventListener('change', newGame);
 document.getElementById('difficulty').addEventListener('change', newGame);
 document.getElementById('newGame').addEventListener('click', newGame);

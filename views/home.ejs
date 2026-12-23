@@ -6,7 +6,7 @@
     <title>MonkeyCode</title>
     <link rel="stylesheet" href="/styles/styles.css">
 </head>
-<body>
+<body data-mode="loading">
     <main>
         <nav id="header">
         
@@ -29,6 +29,8 @@
 
             <!-- </div> -->
         </nav>
+        <div id="load-status" role="status"></div>
+        <button id="retryLoad" type="button">Try again</button>
         <div id="info">0s</div>
     
     <div id="game" tabindex="0">
@@ -54,11 +56,11 @@
         </div>
 
         <div id="result-links">
-            <button class="link-button" id="playAgain">play again</button>
-            <button class="link-button" id="login">login to save progress</button>
+            <button class="link-button" id="retrySnippet">retry same code</button>
+            <button class="link-button" id="playAgain">next snippet</button>
         </div>
 
-        <p id="restart-hint"><kbd>tab</kbd> → restart</p>
+        <p id="restart-hint"><kbd>Esc</kbd> → retry same code</p>
     </section>
 
     <div id="editor-actions">
