@@ -1,259 +1,345 @@
-@import url('https://fonts.googleapis.com/css2?family=Roboto+Mono:ital,wght@0,100..700;1,100..700&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
-:root{
-    --bgColor: #333;
-    --textPrimary:#fff;
-    --textSecondary: #b1b1b1;
-    --primaryColor: #fd4
-}
-body{
-    font-family: 'Roboto', sans-serif;
-    background-color: var(--bgColor);
-    color: var(--textPrimary);
-    font-size: 1.4rem
-
-}
-main{
-    max-width: 800px;
-    margin: 50px auto;
-}
-h1{
-    color: var(--primaryColor);
+:root {
+    color-scheme: dark;
+    --page: #101115;
+    --panel: #181a20;
+    --chrome: #1e2028;
+    --edge: #30333e;
+    --text: #f2f3f8;
+    --muted: #a3a7b7;
+    --gold: #ffcf64;
+    --mint: #7ddbb4;
+    --mono: 'JetBrains Mono', 'Cascadia Mono', Menlo, monospace;
+    --row: 36px;
+    --gutter: 86px;
+    --padding: 28px;
 }
 
-#logo{
-    background: none;
-    padding: 0;
-    font: inherit;
-    color: inherit;
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    background: var(--page);
+    color: var(--text);
+    font: 500 15px/1.5 Inter, system-ui, sans-serif;
 }
 
-#header{
-    display:flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    align-items: center;
-    justify-content: space-between;
-    text-align:right;
-    margin: 20px 6px 30px;
-
+header { border-bottom: 1px solid #262831; }
+#header, main {
+    width: min(90%, 1180px);
+    margin-inline: auto;
 }
-#info{
+#header, .actions, .options, .picker, button, .toolbar, .filename, .metric,
+#info, .statusbar, #status, .progress, #editor-actions, #result-links, #practice-hint {
     display: flex;
-    justify-content: space-between;
-    color: var(--primaryColor);
+    align-items: center;
+}
+#header { min-height: 96px; gap: 24px; }
+h1 { margin: 0 auto 0 0; }
+#logo {
+    padding: 0;
+    font-size: 29px;
+    font-weight: 700;
+    letter-spacing: -1.4px;
+    background: none;
+    border: none;
+}
+.actions { gap: 12px; }
+.options {
+    gap: 8px;
+    border-right: 1px solid var(--edge);
+    padding-right: 16px;
 }
 
-#practice-hint, #editor-hint {
-    font-size: 0.9rem;
-    color: var(--textSecondary);
+svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
+button, select {
+    min-height: 44px;
+    border: 1px solid #383b46;
+    border-radius: 9px;
+    background: var(--chrome);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+}
+button {
+    justify-content: center;
+    padding: 0 18px;
+    gap: 10px;
+}
+button:hover, select:hover { background: #2a2d37; border-color: #515460; }
+button.primary {
+    color: #241e12;
+    background: var(--gold);
+    border-color: transparent;
+    font-weight: 600;
+}
+button.primary:hover { background: #ffda88; }
+.picker { position: relative; }
+select {
+    appearance: none;
+    background: transparent;
+    border-color: transparent;
+    padding: 0 33px 0 39px;
+}
+option { background: var(--chrome); }
+.picker svg, .picker::after {
+    position: absolute;
+    pointer-events: none;
+    color: var(--muted);
+}
+.picker svg { left: 11px; }
+svg.level { stroke-width: 3; width: 17px; }
+.picker::after {
+    content: '';
+    right: 13px;
+    width: 6px;
+    height: 6px;
+    border: solid currentColor;
+    border-width: 0 1.6px 1.6px 0;
+    transform: translateY(-2px) rotate(45deg);
+}
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 
 /* Each screen is selected by the same mode used by the keyboard handler. */
 body:not([data-mode="playing"]) #info,
+body:not([data-mode="playing"]) .statusbar,
+body:not([data-mode="playing"]) #practice-hint,
 body:not([data-mode="playing"], [data-mode="editing"]) #game,
 body:not([data-mode="error"]) #retryLoad,
-body:not([data-mode="results"]) #results {
-    display: none;
-}
-
-#load-status:not(:empty) {
-    margin-bottom: 1rem;
-}
-
-button{
-    background: rgba(255, 255, 255, 0.15);
-    border: 0;
-    color: var(--textPrimary);
-    padding: 5px 20px;
-    border-radius: 5px;
-    cursor: pointer;
-    
-}
-
-:focus-visible {
-    outline: 2px solid var(--primaryColor);
-    outline-offset: 3px;
-}
-
-div#game{
-    line-height: 35px;
-    height: 280px;
-    overflow:hidden;
-    position:relative;
-}
-
-#game:focus #code{
-    filter:blur(0);
-    
-}
-
-#focus-error{
-    position: absolute;
-    inset: 0;
-    text-align: center;
-    padding-top: 40px;
-
-}
-#game:focus #focus-error{
-    display:none;
-}
-#code {
-    font-family: 'Roboto Mono', monospace;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    color: var(--textSecondary);
-    filter: blur(5px);
-    transition: transform 0.15s ease;
-}
-
-.letter.correct {
-    color: var(--textPrimary);
-}
-.letter.incorrect {
-    color: #f55;
-    background: rgba(255, 85, 85, 0.2);
-}
-#game:focus .letter.current {
-    box-shadow: -2px 0 0 var(--primaryColor);
-}
-/* ---------- Custom code editor ---------- */
-
-#editor,
-#editor-actions,
+body:not([data-mode="results"]) #results,
+body:not([data-mode="editing"]) #editor-actions,
+body:not([data-mode="editing"]) #editor,
 body[data-mode="editing"] #code,
 body[data-mode="editing"] #focus-error {
     display: none;
 }
 
-body[data-mode="editing"] #editor {
-    display: block;
+/* Editor frame */
+.workspace {
+    margin-top: clamp(30px, 6vh, 76px);
+    border: 1px solid #343743;
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--panel);
+    box-shadow: 0 20px 50px #0002;
+}
+.toolbar, .statusbar, #editor-actions {
+    padding: 0 var(--padding);
+    background: var(--chrome);
+    justify-content: space-between;
+}
+.toolbar {
+    min-height: 64px;
+    border-bottom: 1px solid var(--edge);
+}
+.filename { gap: 11px; font: 500 15px var(--mono); }
+.filename svg { color: var(--gold); }
+.metric {
+    padding: 0 22px;
+    color: var(--muted);
+    font-size: 14px;
+    gap: 6px;
+}
+.metric + .metric { border-left: 1px solid #3b3d49; }
+.metric:last-child { padding-right: 0; }
+.metric svg { margin-right: 4px; }
+.metric span { font: 500 16px var(--mono); color: var(--text); }
+.metric:first-child, #elapsed { color: var(--gold); }
+#load-status:not(:empty) { text-align: center; padding: 90px 20px 40px; }
+#retryLoad { margin: 0 auto 90px; }
+
+#game {
+    height: clamp(400px, 58vh, 750px);
+    position: relative;
+    overflow: hidden;
+    font: 400 21px/var(--row) var(--mono);
+    font-variant-ligatures: none;
+    outline: none;
+}
+#game::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--gutter) - 26px);
+    border-left: 1px solid var(--edge);
+}
+#game.has-room { background: url('sleeping-cat.svg') no-repeat right 30px bottom 16px / 176px; }
+#code {
+    margin: var(--padding) 0;
+    padding: 0 var(--padding) 0 var(--gutter);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: #b3b9cb;
+    background: linear-gradient(#ffcf640c, #ffcf640c) no-repeat 0 var(--active-row) / 100% var(--row);
+    transition: transform 0.14s ease;
+}
+.letter[data-line] { position: relative; }
+.letter[data-line]::before {
+    content: attr(data-line);
+    white-space: nowrap;
+    position: absolute;
+    right: calc(100% + 45px);
+    color: #818799;
+    font-size: 15px;
+    user-select: none;
+}
+.letter[data-line].active::before { color: var(--gold); }
+.keyword { color: #c6a4eb; }
+.function { color: #8cbaf1; }
+.string { color: #95ceb4; }
+.number { color: #e9b183; }
+.newline { color: #656b7b; }
+.letter.correct { color: white; }
+.letter.incorrect { color: #ff8797; background: #ff4c682b; text-decoration: underline; }
+.letter.current { box-shadow: -2px 0 var(--gold); }
+#focus-error {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font: 500 16px Inter, system-ui, sans-serif;
+    background: #13151bc9;
+    backdrop-filter: blur(2px);
+    cursor: text;
+}
+#game:focus #focus-error { display: none; }
+.statusbar, #editor-actions {
+    border-top: 1px solid var(--edge);
+    min-height: 52px;
+    font-size: 13px;
+    color: var(--muted);
+}
+#status { gap: 10px; color: #c3c7d3; }
+#status::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    background: var(--mint);
+    border-radius: 50%;
+    box-shadow: 0 0 0 4px #7ddbb413;
+}
+.progress { gap: 18px; font-family: var(--mono); }
+progress {
+    width: 128px;
+    height: 5px;
+    border: 0;
+    border-radius: 3px;
+    overflow: hidden;
+    background: #393d48;
+    accent-color: var(--gold);
+}
+progress::-webkit-progress-bar { background: #393d48; }
+progress::-webkit-progress-value { background: var(--gold); }
+
+#practice-hint, #restart-hint {
+    margin: 30px 0;
+    justify-content: center;
+    gap: 30px;
+    color: var(--muted);
+    font-size: 13px;
+}
+kbd {
+    display: inline-block;
+    border: 1px solid #363943;
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    background: #20222a;
+    color: #c9ccda;
+    padding: 3px 8px;
+    font: 12px var(--mono);
+    margin-right: 4px;
 }
 
-body[data-mode="editing"] #editor-actions {
-    display: flex;
-}
-
+/* Paste and results */
 #editor {
+    display: block;
     width: 100%;
     height: 100%;
-    box-sizing: border-box;
-    padding: 0;
-    border: none;
-    outline-offset: -2px;
-    resize: none;
-    background: transparent;
-    color: var(--textPrimary);
-    caret-color: var(--primaryColor);
+    padding: var(--padding);
     font: inherit;
-    font-family: 'Roboto Mono', monospace;
-    line-height: inherit;
+    color: var(--text);
+    caret-color: var(--gold);
+    outline: none;
+    border: none;
+    resize: none;
+    background: var(--panel);
+    position: relative;
 }
-
-#editor::placeholder {
-    color: var(--textSecondary);
-}
-
-#editor-actions {
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 10px;
-}
-
-#editor-hint {
-    margin-right: auto;
-}
-
-#editor-actions button {
-    padding: 4px 12px;
-    font-size: 1.1rem;
-}
-
-#confirmCode:hover {
-    color: #5d5;
-}
-
-#clearCode:hover {
-    color: #f55;
-}
-
-/* ---------- Results screen ---------- */
-
-#results {
-    text-align: center;
-    animation: fadeIn 0.3s ease;
-}
-
-#stat-cards {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 20px;
-}
-
+#editor:focus-visible { box-shadow: inset 3px 0 var(--gold); }
+#editor-actions { gap: 10px; padding-block: 12px; flex-wrap: wrap; }
+#editor-hint { margin-right: auto; }
+#editor-actions button { min-height: 36px; }
+#results { padding: 80px var(--padding) 50px; text-align: center; }
+#stat-cards { display: flex; flex-wrap: wrap; gap: 18px; }
 .stat-card {
     flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    padding: 25px 10px;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.05);
+    padding: 30px 10px;
+    border-radius: 12px;
+    background: var(--chrome);
+    color: var(--muted);
 }
-
 .stat-value {
-    font-family: 'Roboto Mono', monospace;
-    font-size: 3rem;
-    color: var(--primaryColor);
+    display: block;
+    color: var(--gold);
+    font: 500 clamp(32px, 5vw, 56px) var(--mono);
+}
+#result-links { justify-content: center; gap: 16px; margin-top: 46px; flex-wrap: wrap; }
+
+@media (max-width: 960px) {
+    #header { flex-wrap: wrap; gap: 12px; padding-block: 18px; }
+    .options { order: 1; width: 100%; border: 0; padding: 0; }
+    .picker { flex: 1; }
+    select { width: 100%; border-color: var(--edge); }
+    .workspace { margin-top: 24px; }
 }
 
-.stat-label {
-    font-size: 1rem;
-    color: var(--textSecondary);
+@media (max-width: 680px) {
+    :root { --row: 29px; --gutter: 52px; --padding: 16px; }
+    #header, main { width: 94%; }
+    #logo { font-size: 23px; gap: 6px; }
+    #logo img { width: 32px; height: 32px; }
+    .actions { gap: 6px; }
+    .actions svg { display: none; }
+    button, select { font-size: 13px; min-height: 40px; }
+    button { padding: 0 10px; }
+    .toolbar { min-height: 50px; flex-wrap: wrap; gap: 8px; }
+    .filename { font-size: 13px; gap: 6px; }
+    .metric { font-size: 12px; padding: 0 10px; }
+    .metric span { font-size: 13px; }
+    .metric svg, .metric:last-child { display: none; }
+    .metric:nth-child(2) { padding-right: 0; }
+    #game { font-size: 16px; }
+    #game::before { left: 37px; }
+    .letter[data-line]::before { right: calc(100% + 22px); font-size: 12px; }
+    .statusbar, .progress { font-size: 12px; }
+    .progress { gap: 8px; }
+    progress { width: 54px; }
+    #practice-hint { flex-wrap: wrap; gap: 12px; font-size: 12px; }
+    kbd { padding: 2px 4px; font-size: 11px; }
+    #editor-hint { width: 100%; }
+    #editor-actions { justify-content: flex-end; }
+    #results { padding-block: 36px 12px; }
 }
 
-#result-links {
-    display: flex;
-    justify-content: center;
-    gap: 40px;
-    margin-top: 35px;
+@media (max-width: 375px) {
+    #header { gap: 6px; }
+    #logo { font-size: 20px; }
+    button { font-size: 12px; padding: 0 8px; }
+    #logo img { width: 26px; height: 26px; }
+    .picker svg, progress { display: none; }
+    select { padding-left: 12px; }
 }
 
-.link-button {
-    background: none;
-    padding: 0;
-    font: inherit;
-    color: var(--textSecondary);
-    transition: color 0.2s, text-shadow 0.2s;
-}
-
-.link-button:hover, .link-button:focus-visible {
-    color: var(--primaryColor);
-    text-shadow: 0 0 10px rgba(255, 221, 68, 0.6);
-}
-
-#restart-hint {
-    margin-top: 30px;
-    font-size: 0.9rem;
-    color: var(--textSecondary);
-}
-
-kbd {
-    font-family: 'Roboto Mono', monospace;
-    padding: 2px 8px;
-    border-radius: 4px;
-    background: rgba(255, 255, 255, 0.15);
-    color: var(--textPrimary);
-}
-
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(10px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+@media (prefers-reduced-motion: reduce) {
+    #code { transition: none; }
 }

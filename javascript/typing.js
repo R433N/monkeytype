@@ -8,8 +8,13 @@ const editor = document.getElementById('editor');
 const loadStatus = document.getElementById('load-status');
 const retrySnippet = document.getElementById('retrySnippet');
 
-const LINE_HEIGHT = 35;
-const CURSOR_LINE = 2;
+const filename = document.getElementById('filename');
+const progress = document.getElementById('progress');
+const count = document.getElementById('count');
+const status = document.getElementById('status');
+const speed = document.getElementById('speed');
+const accuracy = document.getElementById('accuracy');
+const extensions = { python: 'py', java: 'java', cpp: 'cpp' };
 
 let text = [];      // one entry per Unicode code point in the practice text
 let letters = [];   // one <span> for every character in text
@@ -19,56 +24,118 @@ let typedCount = 0;     // every character typed, right or wrong
 let mistakeCount = 0;   // wrong characters (still counted after Backspace)
 let previousId = null;
 let pendingRequest = null;
+let activeLine = null;
 
 const timer = new Timer((seconds) => {
     elapsed.textContent = `${Math.floor(seconds)}s`;
+    speed.textContent = getWpm();
 });
 
 
-// ---------- Drawing the code ----------
+// Lightweight colour hints only. Keep one span per character for typing.
+const keywords = new Set([
+    'def', 'class', 'return', 'if', 'elif', 'else', 'while', 'for', 'in', 'not', 'and', 'or',
+    'raise', 'public', 'private', 'static', 'int', 'void', 'bool', 'boolean', 'double',
+    'true', 'false', 'const', 'template', 'typename', 'new', 'include'
+]);
+
+function tokenColors(code) {
+    const tokens = /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\w+|[\s\S]/gu;
+    const colors = [];
+    for (const match of code.matchAll(tokens)) {
+        const token = match[0];
+        let color;
+        if (token === '\n') color = 'newline';
+        else if (token.startsWith('"') || token.startsWith("'")) color = 'string';
+        else if (keywords.has(token)) color = 'keyword';
+        else if (/^\d+$/.test(token)) color = 'number';
+        else if (/^\w/.test(token) && code[match.index + token.length] === '(') color = 'function';
+        colors.push(...Array.from(token, () => color));
+    }
+    return colors;
+}
 
 function startPractice(code) {
     text = Array.from(code);
     letters = [];
+    activeLine = null;
     position = 0;
     codebox.replaceChildren();
     codebox.style.transform = '';
     resetStats();
     document.body.dataset.mode = 'playing';
     game.tabIndex = 0;
+    progress.max = text.length;
+    const colors = tokenColors(text.join(''));
+    let line = 0;
 
     for (let i = 0; i < text.length; i++) {
         const char = text[i];
         const span = document.createElement('span');
         span.className = 'letter';
+        if (colors[i]) span.classList.add(colors[i]);
+        if (i === 0 || text[i - 1] === '\n') span.dataset.line = ++line;
         // A newline is invisible, so show a ↵ symbol before it
         span.textContent = char === '\n' ? '↵\n' : char;
         codebox.appendChild(span);
         letters.push(span);
     }
 
-    updateCursor();
+    layoutCode();
     game.focus();
 }
 
+// Only display the illustration in empty space, never over a line of code.
+function layoutCode() {
+    if (document.body.dataset.mode !== 'playing') return;
+    const bounds = game.getBoundingClientRect();
+    const hasRoom = codebox.offsetHeight <= game.clientHeight - 2 * codebox.offsetTop &&
+        letters.every(letter => {
+            const rect = letter.getBoundingClientRect();
+            return rect.right < bounds.right - 215 || rect.bottom < bounds.bottom - 130;
+        });
+    game.classList.toggle('has-room', hasRoom);
+    updateCursor();
+}
+
+new ResizeObserver(layoutCode).observe(game);
+document.fonts.ready.then(layoutCode);
+
 function updateCursor() {
+    if (document.body.dataset.mode !== 'playing') return;
+    progress.value = position;
+    count.textContent = `${position} / ${text.length} chars`;
+    status.textContent = typedCount ? 'Typing' : 'Ready to type';
+    accuracy.textContent = typedCount ? `${getAccuracy()}%` : '—';
     const old = codebox.querySelector('.current');
     if (old) {
         old.classList.remove('current');
     }
 
     if (position < letters.length) {
-        letters[position].classList.add('current');
+        const current = letters[position];
+        current.classList.add('current');
+        let line = current;
+        while (!line.dataset.line) line = line.previousElementSibling;
+        if (line !== activeLine) {
+            activeLine?.classList.remove('active');
+            activeLine = line;
+            line.classList.add('active');
+        }
         scrollToCursor();
     }
 }
 
-function scrollToCursor(){
+function scrollToCursor() {
+    const lineHeight = parseFloat(getComputedStyle(game).lineHeight);
     const letterTop = letters[position].getBoundingClientRect().top;
     const codeTop = codebox.getBoundingClientRect().top;
-    const cursorLine = Math.floor((letterTop - codeTop) / LINE_HEIGHT);
-    const hiddenLines = Math.max(0, cursorLine - CURSOR_LINE);
-    codebox.style.transform = `translateY(-${hiddenLines * LINE_HEIGHT}px)`;
+    const row = Math.floor((letterTop - codeTop) / lineHeight);
+    const visibleRows = Math.floor((game.clientHeight - 2 * codebox.offsetTop) / lineHeight);
+    const totalRows = Math.round(codebox.offsetHeight / lineHeight);
+    const hiddenRows = Math.max(0, Math.min(row - 2, totalRows - visibleRows));
+    codebox.style.setProperty('--active-row', `${row * lineHeight}px`);
+    codebox.style.transform = `translateY(-${hiddenRows * lineHeight}px)`;
 }
 
 
@@ -149,6 +216,7 @@ function resetStats() {
     typedCount = 0;
     mistakeCount = 0;
     elapsed.textContent = '0s';
+    speed.textContent = '0';
 }
 
 function endGame() {
@@ -202,6 +270,7 @@ async function newGame() {
     loadStatus.textContent = 'Loading snippet…';
     const language = document.getElementById('language').value;
     const difficulty = document.getElementById('difficulty').value;
+    filename.textContent = `practice.${extensions[language]}`;
     const query = previousId ? `?previousId=${encodeURIComponent(previousId)}` : '';
     const request = new AbortController();
     pendingRequest = request;
@@ -249,6 +318,7 @@ function startEditing() {
     letters = [];
     codebox.replaceChildren();
     editor.value = '';
+    filename.textContent = 'Custom code';
     document.body.dataset.mode = 'editing';
     game.tabIndex = -1;
     editor.focus();

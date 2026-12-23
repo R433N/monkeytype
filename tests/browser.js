@@ -29,6 +29,31 @@ async function openGame(t, handleSnippet) {
     return page;
 }
 
+test('one set of controls and a large, responsive practice and paste area', async t => {
+    const code = Array.from({ length: 30 }, (_, i) => `print(${i})`).join('\n');
+    const page = await openGame(t, route => route.fulfill({ json: { id: 'a', code } }));
+    await page.waitForSelector('#game:focus');
+    assert.equal(await page.locator('nav').count(), 1);
+    const ids = await page.locator('[id]').evaluateAll(nodes => nodes.map(node => node.id));
+    assert.equal(new Set(ids).size, ids.length);
+
+    const area = await page.locator('#game').boundingBox();
+    assert.ok(area.width > 1000 && area.height >= 400);
+    await page.keyboard.type(code.split('\n').slice(0, 20).join('\n'));
+    await page.waitForSelector('[data-line="20"].active');
+    await page.waitForFunction(() => {
+        const cursor = document.querySelector('.current').getBoundingClientRect();
+        const game = document.querySelector('#game').getBoundingClientRect();
+        return cursor.bottom <= game.bottom && cursor.top >= game.top;
+    });
+    await page.click('#pasteCode');
+    const editor = await page.locator('#editor').boundingBox();
+    assert.equal(editor.width, area.width);
+    assert.equal(editor.height, area.height);
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+});
+
 test('retry resets the same snippet, while next requests another ID', async t => {
     const requests = [];
     const page = await openGame(t, route => {
