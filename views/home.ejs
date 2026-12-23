@@ -6,68 +6,66 @@
     <title>MonkeyCode</title>
     <link rel="stylesheet" href="/styles/styles.css">
 </head>
-<body>
+<body data-mode="loading">
     <main>
-        <nav id="header">
-        
-            <!-- <div id="button"> -->
-                <h1 id="logo">MonkeyCode</h1>
-            
-                <select id="language">
-                    <option value="python">Python</option>
-                    <option value="java">Java</option>
-                    <option value="cpp">C++</option>
-                </select>
-                <select id="difficulty">
-                    <option value="beginner">Beginner</option>
-                    <option value="intermediate">Intermediate</option>
-                    <option value="advanced">Advanced</option>
-                </select>
-                
-                <button id="newGame">New Game</button>
-                <button id="pasteCode">Paste</button>
-
-            <!-- </div> -->
+        <nav id="header" aria-label="Practice options">
+            <h1><button id="logo" aria-label="MonkeyCode – new game">MonkeyCode</button></h1>
+            <select id="language" aria-label="Language">
+                <option value="python">Python</option>
+                <option value="java">Java</option>
+                <option value="cpp">C++</option>
+            </select>
+            <select id="difficulty" aria-label="Difficulty">
+                <option value="beginner">Beginner</option>
+                <option value="intermediate">Intermediate</option>
+                <option value="advanced">Advanced</option>
+            </select>
+            <button id="newGame">New Game</button>
+            <button id="pasteCode">Paste</button>
         </nav>
-        <div id="info">0s</div>
-    
-    <div id="game" tabindex="0">
-    <div id="code"></div>
-    <textarea id="editor" spellcheck="false" maxlength="5000"
-        placeholder="Paste or type the code you want to practice..."></textarea>
-    <div id="focus-error">Click here to focus</div>
-    </div>
-    <section id="results">
-        <div id="stat-cards">
-            <div class="stat-card">
-                <span class="stat-value" id="stat-wpm">0</span>
-                <span class="stat-label">wpm</span>
-            </div>
-            <div class="stat-card">
-                <span class="stat-value" id="stat-accuracy">0%</span>
-                <span class="stat-label">accuracy</span>
-            </div>
-            <div class="stat-card">
-                <span class="stat-value" id="stat-time">0s</span>
-                <span class="stat-label">time</span>
-            </div>
+        <div id="load-status" role="status"></div>
+        <button id="retryLoad" type="button">Try again</button>
+        <div id="info">
+            <span id="elapsed">0s</span>
+            <span id="practice-hint"><kbd>Esc</kbd> → retry same code</span>
         </div>
 
-        <div id="result-links">
-            <button class="link-button" id="playAgain">play again</button>
-            <button class="link-button" id="login">login to save progress</button>
+        <div id="game" tabindex="0" role="group" aria-label="Typing practice" aria-describedby="practice-hint">
+            <div id="code"></div>
+            <textarea id="editor" aria-label="Custom code" aria-describedby="editor-hint"
+                spellcheck="false" maxlength="5000"
+                placeholder="Paste or type the code you want to practice..."></textarea>
+            <div id="focus-error">Click here to focus</div>
         </div>
+        <section id="results" aria-label="Results">
+            <div id="stat-cards">
+                <div class="stat-card">
+                    <span class="stat-value" id="stat-wpm">0</span>
+                    <span class="stat-label">wpm</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-value" id="stat-accuracy">0%</span>
+                    <span class="stat-label">accuracy</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-value" id="stat-time">0s</span>
+                    <span class="stat-label">time</span>
+                </div>
+            </div>
+            <div id="result-links">
+                <button class="link-button" id="retrySnippet" aria-describedby="stat-cards">retry same code</button>
+                <button class="link-button" id="playAgain">next snippet</button>
+            </div>
+            <p id="restart-hint"><kbd>Esc</kbd> → retry same code</p>
+        </section>
 
-        <p id="restart-hint"><kbd>tab</kbd> → restart</p>
-    </section>
-
-    <div id="editor-actions">
-        <button id="confirmCode" title="Start typing this code">✓</button>
-        <button id="clearCode" title="Clear the box">✕</button>
-    </div>
-</main>
-    <script type="module"
-    src="../javascript/typing.js"></script>
-    
+        <div id="editor-actions">
+            <span id="editor-hint">Ctrl / ⌘ + ] to indent · Ctrl / ⌘ + Enter to start</span>
+            <button id="simplifyCode" title="Replace curly quotes, dashes and ellipses in the editor">Simplify punctuation</button>
+            <button id="confirmCode" aria-label="Start typing this code" title="Start typing this code">✓</button>
+            <button id="clearCode" aria-label="Clear the box" title="Clear the box">✕</button>
+        </div>
+    </main>
+    <script type="module" src="/javascript/typing.js"></script>
 </body>
 </html>
